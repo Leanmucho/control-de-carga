@@ -2,8 +2,9 @@ from flask import Flask, render_template, request, redirect, url_for, flash, jso
 from service import ControlCargaService
 from models import EstadoCarga, TipoIncidencia
 
+import os
 app = Flask(__name__)
-app.secret_key = "clave-secreta-deposito"
+app.secret_key = os.environ.get("SECRET_KEY", "clave-secreta-deposito")
 
 svc = ControlCargaService()
 
@@ -177,6 +178,11 @@ def check_pallet(carga_id, pallet_id):
         return jsonify({"ok": True, "mensaje": "Pallet cargado"})
     except ValueError as e:
         return jsonify({"ok": False, "mensaje": str(e)}), 400
+
+# ── Health check (keep-alive Render) ──────────────────────
+@app.route("/ping")
+def ping():
+    return "ok", 200
 
 # ── Historial ──────────────────────────────────────────────
 @app.route("/historial")
