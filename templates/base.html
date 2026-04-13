@@ -2,7 +2,14 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#1e293b">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Carga">
+  <link rel="manifest" href="/static/manifest.json">
+  <link rel="apple-touch-icon" href="/static/icon-192.png">
   <title>Control de Carga</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -129,6 +136,49 @@
     .pallet-check { cursor: pointer; font-size: 1.2rem; }
     .pallet-cargado { color: #22c55e; }
     .pallet-piso    { color: #94a3b8; }
+
+    /* ── Mobile ── */
+    @media (max-width: 640px) {
+      header { padding: 12px 16px; }
+      header h1 { font-size: 1rem; }
+      .container { padding: 14px 10px; }
+      .card { padding: 14px 12px; border-radius: 8px; }
+
+      /* Botones más grandes para dedos */
+      .btn { padding: 10px 16px; font-size: 0.95rem; min-height: 44px; }
+      .btn-sm { padding: 8px 12px; font-size: 0.85rem; min-height: 40px; }
+
+      /* Stats en 2 columnas */
+      .stat-row { gap: 8px; }
+      .stat { min-width: calc(50% - 4px); padding: 10px 12px; }
+      .stat .num { font-size: 1.5rem; }
+
+      /* Inputs más altos */
+      input[type=text], input[type=email], input[type=number] {
+        padding: 11px 12px;
+        font-size: 1rem;
+      }
+
+      /* Tabla: scroll horizontal */
+      table { font-size: 0.82rem; }
+      th, td { padding: 8px 8px; }
+
+      /* Form rows en columna */
+      .form-row { flex-direction: column; gap: 10px; }
+      .form-row .btn { width: 100%; justify-content: center; }
+      .form-group { min-width: unset; max-width: 100% !important; }
+
+      /* Calculadora full width en mobile */
+      #calc-panel { width: calc(100vw - 24px); right: 12px; bottom: 84px; }
+      #calc-toggle { bottom: 20px; right: 16px; width: 52px; height: 52px; }
+
+      /* Nav links */
+      nav a { font-size: 0.8rem; padding: 4px 8px; }
+
+      /* Safe area para iPhone con notch */
+      body { padding-bottom: env(safe-area-inset-bottom); }
+      header { padding-top: max(12px, env(safe-area-inset-top)); }
+    }
   </style>
 </head>
 <body>
