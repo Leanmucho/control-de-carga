@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div style="display:flex; align-items:center; justify-content:space-between;
+            flex-wrap:wrap; gap:12px; margin-bottom:20px;">
+  <h2 style="font-size:1.2rem; color:#e2e8f0;">📋 Historial de Cargas</h2>
+  <span style="color:#64748b; font-size:0.85rem;">{{ cargas|length }} resultado(s)</span>
+</div>
+
+<!-- ── Filtros ── -->
+<div class="card" style="margin-bottom:20px;">
+  <h2>Buscar</h2>
+  <form method="GET" action="/historial">
+    <div class="form-row" style="flex-wrap:wrap; gap:10px;">
+      <div class="form-group" style="min-width:150px;">
+        <label for="f-chofer">Chofer</label>
+        <input type="text" id="f-chofer" name="chofer"
+               value="{{ filtros.chofer }}" placeholder="Nombre...">
+      </div>
+      <div class="form-group" style="min-width:150px;">
+        <label for="f-transporte">Transporte</label>
+        <input type="text" id="f-transporte" name="transporte"
+               value="{{ filtros.transporte }}" placeholder="Patente...">
+      </div>
+      <div class="form-group" style="min-width:150px;">
+        <label for="f-fecha">Fecha</label>
+        <input type="date" id="f-fecha" name="fecha"
+               value="{{ filtros.fecha }}">
+      </div>
+      <div class="form-group" style="min-width:150px;">
+        <label for="f-cliente">Cliente</label>
+        <input type="text" id="f-cliente" name="cliente"
+               value="{{ filtros.cliente }}" placeholder="Nombre cliente...">
+      </div>
+      <div style="display:flex; gap:8px; align-items:flex-end;">
+        <button type="submit" class="btn btn-primary btn-sm">🔍 Buscar</button>
+        <a href="/historial" class="btn btn-gray btn-sm">✕ Limpiar</a>
+      </div>
+    </div>
+  </form>
+
+  <!-- Búsqueda rápida JS -->
+  <div style="margin-top:12px; border-top:1px solid #334155; padding-top:12px;">
+    <div class="form-group">
+      <label for="search-live">Filtro rápido (busca en toda la tabla)</label>
+      <input type="text" id="search-live" placeholder="Escribí para filtrar...">
+    </div>
+  </div>
+</div>
+
+<!-- ── Tabla de resultados ── -->
+{% if cargas %}
+<div class="card" style="padding:0; overflow:hidden;">
+  <div style="overflow-x:auto;">
+    <table style="min-width:860px;">
+      <thead>
+        <tr>
+          <th scope="col">Fecha</th>
+          <th scope="col">Chofer</th>
+          <th scope="col">Transporte</th>
+          <th scope="col">Remito</th>
+          <th scope="col">Estado</th>
+          <th scope="col">Llegada</th>
+          <th scope="col">Inicio</th>
+          <th scope="col">Fin</th>
+          <th scope="col">Pallets</th>
+          <th scope="col">Cajas</th>
+          <th scope="col">Controlador</th>
+          <th scope="col">Clarkista</th>
+          <th scope="col">Clientes</th>
+          <th scope="col">⚠</th>
+          <th scope="col"><span class="sr-only">Ver</span></th>
+        </tr>
+      </thead>
+      <tbody id="historial-body">
+        {% for c in cargas %}
+        <tr class="hist-row">
+          <td style="white-space:nowrap; color:#94a3b8; font-size:0.82rem;">
+            {{ c.fecha[:16] if c.fecha else '—' }}
+          </td>
+          <td><strong>{{ c.chofer }}</strong></td>
+          <td>{{ c.transporte }}</td>
+          <td style="color:#64748b;">{{ c.numero_remito or '—' }}</td>
+          <td>
+            <span class="badge badge-{{ c.estado }}">
+              {{ c.estado.replace('_', ' ') }}
+            </span>
+          </td>
+          <td style="color:#94a3b8; font-size:0.82rem; white-space:nowrap;">
+            {{ c.hora_llegada_camion[11:19] if c.hora_llegada_camion != 'None' else '—' }}
+          </td>
+          <td style="color:#94a3b8; font-size:0.82rem; white-space:nowrap;">
+            {{ c.hora_inicio_carga[11:19] if c.hora_inicio_carga != 'None' else '—' }}
+          </td>
+          <td style="color:#94a3b8; font-size:0.82rem; white-space:nowrap;">
+            {{ c.hora_fin_carga[11:19] if c.hora_fin_carga != 'None' else '—' }}
+          </td>
+          <td style="text-align:center;">
+            <span style="color:#60a5fa;">{{ c.pallets_cargados }}</span>
+            <span style="color:#475569;">/{{ c.total_pallets }}</span>
+          </td>
+          <td style="text-align:center;">{{ c.total_cajas }}</td>
+          <td style="font-size:0.85rem;">{{ c.controlador or '—' }}</td>
+          <td style="font-size:0.85rem;">{{ c.clarkista or '—' }}</td>
+          <td style="font-size:0.82rem; color:#94a3b8; max-width:180px;">
+            {{ c.clientes_nombres or '—' }}
+          </td>
+          <td style="text-align:center;">
+            {% if c.incidencias > 0 %}
+            <span style="color:#f87171; font-size:0.8rem;">⚠ {{ c.incidencias }}</span>
+            {% else %}
+            <span style="color:#334155;">—</span>
+            {% endif %}
+          </td>
+          <td>
+            <a href="/carga/{{ c.id }}" class="btn btn-primary btn-sm"
+               style="white-space:nowrap;">Ver →</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% else %}
+<div class="card" style="text-align:center; padding:48px; color:#475569;">
+  <div style="font-size:2.5rem; margin-bottom:12px;">🔍</div>
+  <p>No hay cargas registradas{% if filtros.chofer or filtros.transporte or filtros.fecha or filtros.cliente %} que coincidan con los filtros{% endif %}.</p>
+  {% if filtros.chofer or filtros.transporte or filtros.fecha or filtros.cliente %}
+  <a href="/historial" class="btn btn-gray btn-sm" style="margin-top:16px;">
+    ✕ Limpiar filtros
+  </a>
+  {% endif %}
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const searchInput = document.getElementById('search-live');
+if (searchInput) {
+  searchInput.addEventListener('input', () => {
+    const q = searchInput.value.toLowerCase().trim();
+    document.querySelectorAll('#historial-body .hist-row').forEach(row => {
+      const texto = row.textContent.toLowerCase();
+      row.style.display = (!q || texto.includes(q)) ? '' : 'none';
+    });
+  });
+}
+</script>
+{% endblock %}

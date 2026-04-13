@@ -2,12 +2,24 @@
 {% block content %}
 
 <!-- Encabezado carga -->
-<div style="display:flex; align-items:center; gap:12px; margin-bottom:20px;">
+<div style="display:flex; align-items:center; gap:10px; margin-bottom:20px; flex-wrap:wrap;">
   <a href="/" class="btn btn-gray btn-sm">← Volver</a>
   <h2 style="font-size:1.2rem; color:#e2e8f0;">
     🚛 {{ carga.chofer }} — {{ carga.transporte }}
   </h2>
   <span class="badge badge-{{ carga.estado.value }}">{{ carga.estado.value.replace('_', ' ') }}</span>
+  {% if carga.numero_remito %}
+  <span style="background:#1e293b; border:1px solid #334155; border-radius:6px;
+               padding:3px 10px; font-size:0.8rem; color:#94a3b8;">
+    Remito: <strong style="color:#e2e8f0;">{{ carga.numero_remito }}</strong>
+  </span>
+  {% endif %}
+  {% if turno.controlador or carga.clarkista %}
+  <span style="font-size:0.8rem; color:#64748b;">
+    {% if turno.controlador %}👤 {{ turno.controlador }}{% endif %}
+    {% if carga.clarkista %} · 🏗 {{ carga.clarkista }}{% endif %}
+  </span>
+  {% endif %}
 </div>
 
 <!-- Stats -->
@@ -257,16 +269,105 @@
 </div>
 {% endif %}
 
+<!-- ── NOTAS ── -->
+<div class="card">
+  <h2>📝 Notas</h2>
+  <form method="POST" action="/carga/{{ carga.id }}/nota">
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <textarea name="nota" rows="3"
+                placeholder="Observaciones, aclaraciones, instrucciones especiales..."
+                style="background:#0f172a; border:1px solid #334155; border-radius:8px;
+                       color:#e2e8f0; padding:10px 14px; font-size:0.9rem; resize:vertical;
+                       font-family:'Segoe UI', sans-serif; outline:none; width:100%;"
+                onfocus="this.style.borderColor='#3b82f6'"
+                onblur="this.style.borderColor='#334155'">{{ carga.notas }}</textarea>
+      <div>
+        <button type="submit" class="btn btn-primary btn-sm">💾 Guardar nota</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<!-- ── INCIDENCIAS ── -->
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+    <h2>⚠ Incidencias</h2>
+    {% if carga.incidencias %}
+    <span style="background:#450a0a; color:#fca5a5; border-radius:20px;
+                 padding:2px 10px; font-size:0.75rem; font-weight:700;">
+      {{ carga.incidencias|length }}
+    </span>
+    {% endif %}
+  </div>
+
+  <!-- Formulario nueva incidencia -->
+  <form method="POST" action="/carga/{{ carga.id }}/incidencia"
+        style="margin-bottom:16px; background:#0f172a; border-radius:8px; padding:14px;">
+    <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
+      <div class="form-group" style="min-width:180px;">
+        <label for="tipo-inc-{{ carga.id }}">Tipo</label>
+        <select name="tipo" id="tipo-inc-{{ carga.id }}"
+                style="background:#0f172a; border:1px solid #334155; border-radius:6px;
+                       color:#e2e8f0; padding:8px 12px; font-size:0.9rem; width:100%;">
+          {% for t in TipoIncidencia %}
+          <option value="{{ t.value }}">{{ t.value }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group" style="flex:2; min-width:220px;">
+        <label for="desc-inc-{{ carga.id }}">Descripción</label>
+        <input type="text" id="desc-inc-{{ carga.id }}" name="descripcion"
+               placeholder="Ej: Pallet 3 llegó mojado" required>
+      </div>
+      <button type="submit" class="btn btn-warning btn-sm">+ Registrar</button>
+    </div>
+  </form>
+
+  <!-- Lista de incidencias -->
+  {% if carga.incidencias %}
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Hora</th>
+        <th scope="col">Tipo</th>
+        <th scope="col">Descripción</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for inc in carga.incidencias %}
+      <tr>
+        <td style="color:#64748b; font-size:0.82rem; white-space:nowrap;">
+          {{ inc.hora.strftime('%H:%M:%S') }}
+        </td>
+        <td>
+          <span style="background:#451a03; color:#fb923c; border-radius:20px;
+                       padding:2px 8px; font-size:0.75rem; font-weight:700;">
+            {{ inc.tipo.value }}
+          </span>
+        </td>
+        <td style="font-size:0.9rem;">{{ inc.descripcion }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p style="color:#475569; font-size:0.85rem;">Sin incidencias registradas.</p>
+  {% endif %}
+</div>
+
 <!-- ── CALCULADORA FLOTANTE ── -->
 <button id="calc-toggle"
-        title="Calculadora"
+        aria-label="Abrir calculadora"
+        aria-expanded="false"
+        aria-controls="calc-panel"
         style="
           position:fixed; bottom:28px; right:28px;
-          width:54px; height:54px; border-radius:50%;
-          background:#3b82f6; color:#fff; font-size:1.4rem;
-          border:none; cursor:pointer; box-shadow:0 4px 20px rgba(59,130,246,.5);
+          width:58px; height:58px; border-radius:50%;
+          background:#ff9500; color:#fff; font-size:1.5rem;
+          border:none; cursor:pointer;
+          box-shadow:0 4px 24px rgba(255,149,0,.45);
           display:flex; align-items:center; justify-content:center;
-          transition:transform .15s, background .15s; z-index:1000;">
+          transition:transform .15s, box-shadow .15s; z-index:1000;">
   🧮
 </button>
 
@@ -276,63 +377,99 @@
      aria-modal="true"
      style="
        display:none;
-       position:fixed; bottom:92px; right:28px;
-       width:260px;
-       background:#1e293b; border:1px solid #334155; border-radius:14px;
-       box-shadow:0 8px 32px rgba(0,0,0,.6);
-       z-index:1000; overflow:hidden;">
+       position:fixed; bottom:98px; right:20px;
+       width:300px;
+       background:#111; border-radius:20px;
+       box-shadow:0 12px 48px rgba(0,0,0,.85);
+       z-index:1000; overflow:hidden;
+       font-family:'Segoe UI', sans-serif;">
 
-  <!-- Header -->
-  <div style="background:#0f172a; padding:10px 14px; display:flex;
-              justify-content:space-between; align-items:center;">
-    <span style="font-size:0.8rem; color:#64748b; font-weight:600;">CALCULADORA</span>
+  <!-- Cerrar -->
+  <div style="display:flex; justify-content:flex-end; padding:10px 12px 0;">
     <button id="calc-close"
-            style="background:none; border:none; color:#64748b; font-size:1.1rem;
-                   cursor:pointer; line-height:1; padding:2px 6px; border-radius:4px;">✕</button>
+            aria-label="Cerrar calculadora"
+            style="background:none; border:none; color:#555; font-size:1rem;
+                   cursor:pointer; padding:4px 8px; border-radius:6px;
+                   line-height:1; transition:color .1s;"
+            onmouseover="this.style.color='#fff'"
+            onmouseout="this.style.color='#555'">✕</button>
   </div>
 
-  <!-- Display -->
-  <div id="calc-display"
-       style="
-         font-size:1.8rem; text-align:right;
-         padding:14px 16px 8px;
-         color:#e2e8f0; font-family:monospace;
-         min-height:60px; word-break:break-all;
-         background:#0f172a; border-bottom:1px solid #334155;">
-    0
-  </div>
-  <div id="calc-expr"
-       style="font-size:0.75rem; text-align:right; padding:4px 16px 8px;
-              color:#475569; font-family:monospace; background:#0f172a;">
-    &nbsp;
+  <!-- Display: expresión + resultado -->
+  <div style="padding:0 20px 16px; min-height:90px; display:flex;
+              flex-direction:column; justify-content:flex-end; align-items:flex-end;">
+    <div id="calc-expr"
+         style="font-size:1.3rem; color:#888; word-break:break-all;
+                text-align:right; min-height:28px; line-height:1.3;">
+      &nbsp;
+    </div>
+    <div id="calc-display"
+         style="font-size:2.6rem; font-weight:300; color:#fff;
+                word-break:break-all; text-align:right; line-height:1.1;">
+      0
+    </div>
   </div>
 
   <!-- Botones -->
-  <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:1px;
-              background:#334155; padding:1px;">
-    {% set calc_keys = [
-      ('C','fn','#ef4444'),('±','fn','#475569'),('%','fn','#475569'),('÷','op','#f59e0b'),
-      ('7','num','#1e293b'),('8','num','#1e293b'),('9','num','#1e293b'),('×','op','#f59e0b'),
-      ('4','num','#1e293b'),('5','num','#1e293b'),('6','num','#1e293b'),('−','op','#f59e0b'),
-      ('1','num','#1e293b'),('2','num','#1e293b'),('3','num','#1e293b'),('+','op','#f59e0b'),
-      ('0','zero','#1e293b'),('.','num','#1e293b'),('=','eq','#3b82f6'),
-    ] %}
-    {% for (lbl, kind, bg) in calc_keys %}
-    <button class="calc-key"
-            data-key="{{ lbl }}"
-            style="
-              background:{{ bg }}; color:{% if bg == '#f59e0b' %}#000{% else %}#e2e8f0{% endif %};
-              border:none; padding:16px 0; font-size:1rem; cursor:pointer;
-              {% if kind == 'zero' %}grid-column:span 2;{% endif %}
-              {% if kind == 'eq' %}grid-column:span 1;{% endif %}
-              transition:filter .1s;"
-            onmouseover="this.style.filter='brightness(1.3)'"
-            onmouseout="this.style.filter='brightness(1)'">
-      {{ lbl }}
-    </button>
-    {% endfor %}
+  <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:10px; padding:10px 14px 18px;">
+
+    <!-- Fila 1: C  ⌫  %  ÷ -->
+    <button class="calc-key ck-fn"   data-key="C">C</button>
+    <button class="calc-key ck-fn"   data-key="⌫">⌫</button>
+    <button class="calc-key ck-fn"   data-key="%">%</button>
+    <button class="calc-key ck-op"   data-key="÷">÷</button>
+
+    <!-- Fila 2 -->
+    <button class="calc-key ck-num"  data-key="7">7</button>
+    <button class="calc-key ck-num"  data-key="8">8</button>
+    <button class="calc-key ck-num"  data-key="9">9</button>
+    <button class="calc-key ck-op"   data-key="×">×</button>
+
+    <!-- Fila 3 -->
+    <button class="calc-key ck-num"  data-key="4">4</button>
+    <button class="calc-key ck-num"  data-key="5">5</button>
+    <button class="calc-key ck-num"  data-key="6">6</button>
+    <button class="calc-key ck-op"   data-key="−">−</button>
+
+    <!-- Fila 4 -->
+    <button class="calc-key ck-num"  data-key="1">1</button>
+    <button class="calc-key ck-num"  data-key="2">2</button>
+    <button class="calc-key ck-num"  data-key="3">3</button>
+    <button class="calc-key ck-op"   data-key="+">+</button>
+
+    <!-- Fila 5: 0 (span 2)  .  = -->
+    <button class="calc-key ck-num ck-zero" data-key="0"
+            style="grid-column:span 2;">0</button>
+    <button class="calc-key ck-num"  data-key=".">.</button>
+    <button class="calc-key ck-eq"   data-key="=">=</button>
+
   </div>
 </div>
+
+<style>
+.calc-key {
+  border:none; cursor:pointer;
+  border-radius: 14px;
+  font-size: 1.25rem;
+  font-weight: 400;
+  padding: 18px 0;
+  transition: filter .1s, transform .08s;
+  -webkit-tap-highlight-color: transparent;
+}
+.calc-key:active { transform: scale(.93); filter: brightness(1.4); }
+.calc-key:hover  { filter: brightness(1.25); }
+
+.ck-num  { background:#2a2a2a; color:#fff; }
+.ck-fn   { background:#2a2a2a; color:#ff9500; }
+.ck-op   { background:#2a2a2a; color:#ff9500; font-size:1.4rem; }
+.ck-eq   { background:#ff9500; color:#fff; border-radius:16px; }
+.ck-zero { text-align:left; padding-left:26px; }
+
+.calc-key:focus-visible {
+  outline: 2px solid #ff9500;
+  outline-offset: 2px;
+}
+</style>
 
 {% endblock %}
 
@@ -409,39 +546,45 @@ const closeBtn = document.getElementById('calc-close');
 const display  = document.getElementById('calc-display');
 const expr     = document.getElementById('calc-expr');
 
-let current  = '0';
-let history  = '';
-let operator = null;
-let waitNext = false;
+// Estado
+let current   = '0';   // número en pantalla
+let exprStr   = '';    // expresión acumulada (ej: "5+5+")
+let operator  = null;
+let prevVal   = null;
+let justCalc  = false; // recién hizo =
 
-function updateDisplay(val) {
-  display.textContent = val.length > 10 ? parseFloat(val).toPrecision(8) : val;
+function fmt(v) {
+  const n = parseFloat(v);
+  if (isNaN(n)) return v;
+  // Max 10 dígitos sin notación científica
+  return Number.isInteger(n) ? String(n) : parseFloat(n.toPrecision(10)).toString();
 }
+
+function setDisplay(v) { display.textContent = fmt(v); }
+function setExpr(v)    { expr.textContent = v || '\u00A0'; }
 
 function openCalc() {
   panel.style.display = 'block';
-  toggle.style.transform = 'scale(0.9)';
-  toggle.style.background = '#1d4ed8';
+  toggle.style.transform = 'scale(0.93)';
+  toggle.style.boxShadow = '0 2px 12px rgba(255,149,0,.3)';
   toggle.setAttribute('aria-expanded', 'true');
   closeBtn.focus();
 }
-
 function closeCalc() {
   panel.style.display = 'none';
   toggle.style.transform = 'scale(1)';
-  toggle.style.background = '#3b82f6';
+  toggle.style.boxShadow = '0 4px 24px rgba(255,149,0,.45)';
   toggle.setAttribute('aria-expanded', 'false');
   toggle.focus();
 }
 
-toggle.setAttribute('aria-expanded', 'false');
-toggle.setAttribute('aria-controls', 'calc-panel');
-
-toggle.addEventListener('click', () => {
-  panel.style.display === 'block' ? closeCalc() : openCalc();
+toggle.addEventListener('click', () => panel.style.display === 'block' ? closeCalc() : openCalc());
+closeBtn.addEventListener('click', closeCalc);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && panel.style.display === 'block') closeCalc();
 });
 
-// Focus trap dentro del panel
+// Focus trap
 panel.addEventListener('keydown', e => {
   if (e.key !== 'Tab') return;
   const focusable = [...panel.querySelectorAll('button')];
@@ -450,77 +593,92 @@ panel.addEventListener('keydown', e => {
   else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
 });
 
-closeBtn.addEventListener('click', closeCalc);
-
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && panel.style.display === 'block') closeCalc();
-});
-
 document.querySelectorAll('.calc-key').forEach(btn => {
-  btn.addEventListener('click', () => {
-    const k = btn.dataset.key;
-
-    if (k === 'C') {
-      current = '0'; history = ''; operator = null; waitNext = false;
-      expr.innerHTML = '&nbsp;';
-      updateDisplay('0');
-      return;
-    }
-
-    if (k === '±') {
-      current = String(parseFloat(current) * -1);
-      updateDisplay(current);
-      return;
-    }
-
-    if (k === '%') {
-      current = String(parseFloat(current) / 100);
-      updateDisplay(current);
-      return;
-    }
-
-    if (['÷','×','−','+'].includes(k)) {
-      if (operator && !waitNext) calculate();
-      operator = k;
-      history  = current;
-      waitNext = true;
-      expr.textContent = `${history} ${k}`;
-      return;
-    }
-
-    if (k === '=') {
-      if (!operator) return;
-      calculate();
-      operator = null;
-      expr.innerHTML = '&nbsp;';
-      return;
-    }
-
-    if (k === '.') {
-      if (waitNext) { current = '0.'; waitNext = false; }
-      else if (!current.includes('.')) current += '.';
-      updateDisplay(current);
-      return;
-    }
-
-    // Número
-    if (waitNext) { current = k; waitNext = false; }
-    else current = current === '0' ? k : current + k;
-    updateDisplay(current);
-  });
+  btn.addEventListener('click', () => handle(btn.dataset.key));
 });
 
-function calculate() {
-  const a = parseFloat(history);
-  const b = parseFloat(current);
-  let r;
-  if (operator === '+')  r = a + b;
-  if (operator === '−')  r = a - b;
-  if (operator === '×')  r = a * b;
-  if (operator === '÷')  r = b !== 0 ? a / b : 'Error';
-  current  = String(r);
-  waitNext = true;
-  updateDisplay(current);
+// Teclado físico
+document.addEventListener('keydown', e => {
+  if (panel.style.display !== 'block') return;
+  const map = {
+    '0':'0','1':'1','2':'2','3':'3','4':'4','5':'5','6':'6','7':'7','8':'8','9':'9',
+    '.':'.', ',':'.', '+':'+', '-':'−', '*':'×', '/':'÷', 'Enter':'=', '=':'=',
+    'Backspace':'⌫', 'Escape':'C', '%':'%'
+  };
+  if (map[e.key]) { e.preventDefault(); handle(map[e.key]); }
+});
+
+function handle(k) {
+  if (k === 'C') {
+    current = '0'; exprStr = ''; operator = null; prevVal = null; justCalc = false;
+    setDisplay('0'); setExpr('');
+    return;
+  }
+
+  if (k === '⌫') {
+    if (justCalc) { current = '0'; exprStr = ''; justCalc = false; setDisplay('0'); setExpr(''); return; }
+    current = current.length > 1 ? current.slice(0, -1) : '0';
+    setDisplay(current);
+    return;
+  }
+
+  if (k === '%') {
+    current = String(parseFloat(current) / 100);
+    setDisplay(current);
+    return;
+  }
+
+  if (['÷','×','−','+'].includes(k)) {
+    if (operator && !justCalc) {
+      // encadenar: calcular resultado parcial
+      current = String(calc(parseFloat(prevVal), parseFloat(current), operator));
+      setDisplay(current);
+    }
+    prevVal  = current;
+    operator = k;
+    exprStr  = fmt(current) + ' ' + k;
+    justCalc = false;
+    setExpr(exprStr);
+    current  = '0';
+    return;
+  }
+
+  if (k === '=') {
+    if (!operator) return;
+    const a = parseFloat(prevVal);
+    const b = parseFloat(current);
+    const full = `${fmt(prevVal)} ${operator} ${fmt(current)} =`;
+    const r = calc(a, b, operator);
+    current  = String(r);
+    exprStr  = full;
+    justCalc = true;
+    operator = null;
+    setExpr(full);
+    setDisplay(current);
+    return;
+  }
+
+  if (k === '.') {
+    if (justCalc) { current = '0.'; justCalc = false; exprStr = ''; setExpr(''); }
+    else if (!current.includes('.')) current += '.';
+    setDisplay(current);
+    return;
+  }
+
+  // Dígito
+  if (justCalc) { current = k; exprStr = ''; justCalc = false; operator = null; setExpr(''); }
+  else if (operator && current === '0') current = k;
+  else current = current === '0' ? k : current + k;
+  setDisplay(current);
+  // Mostrar expresión mientras tipea
+  if (operator) setExpr(exprStr + ' ' + current);
+}
+
+function calc(a, b, op) {
+  if (op === '+') return a + b;
+  if (op === '−') return a - b;
+  if (op === '×') return a * b;
+  if (op === '÷') return b !== 0 ? a / b : 'Error';
 }
 </script>
 {% endblock %}

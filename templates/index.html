@@ -3,36 +3,53 @@
 
 {% if not turno or not turno.activo %}
 <!-- ── SIN TURNO ── -->
-<div class="card" style="text-align:center; padding:48px;">
-  <div style="font-size:3rem; margin-bottom:12px;">📦</div>
-  <h2 style="font-size:1.4rem; color:#e2e8f0; margin-bottom:8px;">No hay turno activo</h2>
-  <p style="color:#64748b; margin-bottom:24px;">Iniciá un turno para comenzar a registrar cargas.</p>
+<div class="card" style="max-width:480px; margin:40px auto; padding:36px;">
+  <div style="text-align:center; margin-bottom:28px;">
+    <div style="font-size:2.5rem; margin-bottom:10px;">📦</div>
+    <h2 style="font-size:1.3rem; color:#e2e8f0; margin-bottom:6px;">Iniciar nuevo turno</h2>
+    <p style="color:#64748b; font-size:0.9rem;">Completá los datos del equipo de trabajo.</p>
+  </div>
   <form method="POST" action="/turno/iniciar">
-    <button type="submit" class="btn btn-primary" style="font-size:1rem; padding:12px 32px;">
-      ▶ Iniciar Turno
-    </button>
+    <div style="display:flex; flex-direction:column; gap:14px;">
+      <div class="form-group">
+        <label for="controlador">Controlador</label>
+        <input type="text" id="controlador" name="controlador"
+               placeholder="Nombre del controlador" required>
+      </div>
+      <button type="submit" class="btn btn-primary"
+              style="font-size:1rem; padding:12px; margin-top:6px;">
+        ▶ Iniciar Turno
+      </button>
+    </div>
   </form>
 </div>
 
 {% else %}
 <!-- ── TURNO ACTIVO ── -->
 <div class="card">
-  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+  <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">
     <div>
-      <h2 style="margin-bottom:4px;">Turno Activo</h2>
-      <span style="color:#64748b; font-size:0.85rem;">Inicio: {{ turno.fecha_inicio.strftime('%d/%m/%Y %H:%M') }}</span>
+      <h2 style="margin-bottom:6px;">Turno Activo</h2>
+      <div style="display:flex; gap:20px; font-size:0.85rem; color:#94a3b8; flex-wrap:wrap;">
+        <span>🕐 Inicio: {{ turno.fecha_inicio.strftime('%d/%m/%Y %H:%M') }}</span>
+        {% if turno.controlador %}
+        <span>👤 Controlador: <strong style="color:#e2e8f0;">{{ turno.controlador }}</strong></span>
+        {% endif %}
+      </div>
     </div>
-    <form method="POST" action="/turno/finalizar" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-      <input type="email" name="email" placeholder="Email para resumen" style="width:220px;">
+    <form method="POST" action="/turno/finalizar"
+          style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <input type="email" name="email" placeholder="Email para resumen (opcional)"
+             style="width:240px;">
       <button type="submit" class="btn btn-danger"
-        onclick="return confirm('¿Finalizar turno y enviar resumen?')">
+        onclick="return confirm('¿Finalizar turno?')">
         ⏹ Finalizar Turno
       </button>
     </form>
   </div>
 </div>
 
-<!-- Stats del turno -->
+<!-- Stats -->
 <div class="stat-row">
   <div class="stat">
     <div class="num">{{ turno.cargas | length }}</div>
@@ -46,6 +63,12 @@
     <div class="num">{{ turno.cargas | sum(attribute='total_cajas') }}</div>
     <div class="lbl">Total Cajas</div>
   </div>
+  <div class="stat">
+    <div class="num" style="color:#ef4444;">
+      {{ turno.cargas | map(attribute='incidencias') | map('length') | sum if turno.cargas else 0 }}
+    </div>
+    <div class="lbl">Incidencias</div>
+  </div>
 </div>
 
 <!-- Nueva carga -->
@@ -54,12 +77,24 @@
   <form method="POST" action="/carga/nueva">
     <div class="form-row">
       <div class="form-group">
-        <label>Chofer</label>
-        <input type="text" name="chofer" placeholder="Nombre del chofer" required>
+        <label for="chofer">Chofer</label>
+        <input type="text" id="chofer" name="chofer"
+               placeholder="Nombre del chofer" required>
       </div>
       <div class="form-group">
-        <label>Transporte / Patente</label>
-        <input type="text" name="transporte" placeholder="Ej: ABC-123" required>
+        <label for="transporte">Transporte / Patente</label>
+        <input type="text" id="transporte" name="transporte"
+               placeholder="Ej: ABC-123" required>
+      </div>
+      <div class="form-group" style="max-width:160px;">
+        <label for="numero_remito">Nº Remito</label>
+        <input type="text" id="numero_remito" name="numero_remito"
+               placeholder="Ej: R-00123">
+      </div>
+      <div class="form-group" style="max-width:180px;">
+        <label for="clarkista">Clarkista</label>
+        <input type="text" id="clarkista" name="clarkista"
+               placeholder="Nombre del clarkista">
       </div>
       <button type="submit" class="btn btn-success">Crear</button>
     </div>
@@ -73,12 +108,14 @@
   <table>
     <thead>
       <tr>
-        <th>Chofer</th>
-        <th>Transporte</th>
-        <th>Estado</th>
-        <th>Pallets</th>
-        <th>Cajas</th>
-        <th></th>
+        <th scope="col">Chofer</th>
+        <th scope="col">Transporte</th>
+        <th scope="col">Remito</th>
+        <th scope="col">Estado</th>
+        <th scope="col">Pallets</th>
+        <th scope="col">Cajas</th>
+        <th scope="col">⚠</th>
+        <th scope="col"><span class="sr-only">Ver</span></th>
       </tr>
     </thead>
     <tbody>
@@ -86,11 +123,21 @@
       <tr>
         <td>{{ c.chofer }}</td>
         <td>{{ c.transporte }}</td>
+        <td style="color:#64748b;">{{ c.numero_remito or '—' }}</td>
         <td>
-          <span class="badge badge-{{ c.estado.value }}">{{ c.estado.value.replace('_', ' ') }}</span>
+          <span class="badge badge-{{ c.estado.value }}">
+            {{ c.estado.value.replace('_', ' ') }}
+          </span>
         </td>
         <td>{{ c.pallets_cargados }}/{{ c.total_pallets }}</td>
         <td>{{ c.total_cajas }}</td>
+        <td>
+          {% if c.incidencias %}
+          <span style="color:#f87171; font-size:0.8rem;" title="{{ c.incidencias|length }} incidencia(s)">
+            ⚠ {{ c.incidencias|length }}
+          </span>
+          {% else %}—{% endif %}
+        </td>
         <td>
           <a href="/carga/{{ c.id }}" class="btn btn-primary btn-sm">Ver →</a>
         </td>

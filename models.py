@@ -17,6 +17,22 @@ class EstadoPallet(str, Enum):
     CARGADO = "cargado"
 
 
+class TipoIncidencia(str, Enum):
+    PALLET_DANADO = "Pallet dañado"
+    FALTANTE      = "Faltante"
+    DEMORA        = "Demora"
+    SOBRANTE      = "Sobrante"
+    OTRO          = "Otro"
+
+
+@dataclass
+class Incidencia:
+    id: str = field(default_factory=lambda: str(uuid.uuid4()))
+    tipo: TipoIncidencia = TipoIncidencia.OTRO
+    descripcion: str = ""
+    hora: datetime = field(default_factory=datetime.now)
+
+
 @dataclass
 class Pallet:
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
@@ -65,11 +81,15 @@ class Carga:
     fecha: datetime = field(default_factory=datetime.now)
     chofer: str = ""
     transporte: str = ""
+    numero_remito: str = ""
+    clarkista: str = ""
     estado: EstadoCarga = EstadoCarga.EN_PISO
     hora_llegada_camion: Optional[datetime] = None
     hora_inicio_carga: Optional[datetime] = None
     hora_fin_carga: Optional[datetime] = None
     lista_clientes: list = field(default_factory=list)
+    incidencias: list = field(default_factory=list)
+    notas: str = ""
 
     TRANSICIONES = {
         EstadoCarga.EN_PISO: EstadoCarga.CONTROLADO,
@@ -94,6 +114,11 @@ class Carga:
         c = Cliente(nombre=nombre)
         self.lista_clientes.append(c)
         return c
+
+    def agregar_incidencia(self, tipo: str, descripcion: str) -> Incidencia:
+        inc = Incidencia(tipo=TipoIncidencia(tipo), descripcion=descripcion)
+        self.incidencias.append(inc)
+        return inc
 
     def get_pallet(self, pallet_id: str):
         for c in self.lista_clientes:
@@ -121,8 +146,11 @@ class Carga:
     def resumen(self):
         return {
             "id": self.id,
+            "fecha": str(self.fecha),
             "chofer": self.chofer,
             "transporte": self.transporte,
+            "numero_remito": self.numero_remito,
+            "clarkista": self.clarkista,
             "estado": self.estado,
             "hora_llegada_camion": str(self.hora_llegada_camion),
             "hora_inicio_carga": str(self.hora_inicio_carga),
@@ -131,6 +159,8 @@ class Carga:
             "pallets_cargados": self.pallets_cargados,
             "pallets_pendientes": self.pallets_pendientes,
             "total_cajas": self.total_cajas,
+            "notas": self.notas,
+            "incidencias": len(self.incidencias),
             "clientes": [
                 {
                     "nombre": c.nombre,
@@ -149,12 +179,13 @@ class Turno:
     fecha_inicio: datetime = field(default_factory=datetime.now)
     fecha_fin: Optional[datetime] = None
     activo: bool = True
+    controlador: str = ""
     cargas: list = field(default_factory=list)
 
-    def nueva_carga(self, chofer: str, transporte: str):
+    def nueva_carga(self, chofer: str, transporte: str, numero_remito: str = "", clarkista: str = ""):
         if not self.activo:
             raise ValueError("Turno cerrado")
-        c = Carga(chofer=chofer, transporte=transporte)
+        c = Carga(chofer=chofer, transporte=transporte, numero_remito=numero_remito, clarkista=clarkista)
         self.cargas.append(c)
         return c
 
@@ -166,6 +197,7 @@ class Turno:
     def resumen_turno(self):
         return {
             "turno_id": self.id,
+            "controlador": self.controlador,
             "fecha_inicio": str(self.fecha_inicio),
             "fecha_fin": str(self.fecha_fin),
             "total_cargas": len(self.cargas),
