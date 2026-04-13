@@ -1,0 +1,526 @@
+{% extends "base.html" %}
+{% block content %}
+
+<!-- Encabezado carga -->
+<div style="display:flex; align-items:center; gap:12px; margin-bottom:20px;">
+  <a href="/" class="btn btn-gray btn-sm">← Volver</a>
+  <h2 style="font-size:1.2rem; color:#e2e8f0;">
+    🚛 {{ carga.chofer }} — {{ carga.transporte }}
+  </h2>
+  <span class="badge badge-{{ carga.estado.value }}">{{ carga.estado.value.replace('_', ' ') }}</span>
+</div>
+
+<!-- Stats -->
+<div class="stat-row">
+  <div class="stat">
+    <div class="num">{{ carga.total_pallets }}</div>
+    <div class="lbl">Total Pallets</div>
+  </div>
+  <div class="stat">
+    <div class="num" style="color:#22c55e;">{{ carga.pallets_cargados }}</div>
+    <div class="lbl">Cargados</div>
+  </div>
+  <div class="stat">
+    <div class="num" style="color:#f59e0b;">{{ carga.pallets_pendientes }}</div>
+    <div class="lbl">Pendientes</div>
+  </div>
+  <div class="stat">
+    <div class="num">{{ carga.total_cajas }}</div>
+    <div class="lbl">Total Cajas</div>
+  </div>
+</div>
+
+<!-- Acciones de estado -->
+<div class="card">
+  <h2>Acciones</h2>
+  <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+
+    {% if not carga.hora_llegada_camion %}
+    <form method="POST" action="/carga/{{ carga.id }}/llegada">
+      <button class="btn btn-warning">🕐 Registrar llegada camión</button>
+    </form>
+    {% else %}
+    <span style="color:#64748b; font-size:0.85rem;">
+      Llegó: {{ carga.hora_llegada_camion.strftime('%H:%M:%S') }}
+    </span>
+    {% endif %}
+
+    {% if carga.estado.value != 'finalizado' %}
+    <form method="POST" action="/carga/{{ carga.id }}/avanzar">
+      {% if carga.estado.value == 'en_piso' %}
+        <button class="btn btn-primary">✅ Marcar Controlado en Piso</button>
+      {% elif carga.estado.value == 'controlado' %}
+        <button class="btn btn-warning">🚛 Iniciar Carga al Camión</button>
+      {% elif carga.estado.value == 'en_carga' %}
+        <button class="btn btn-success"
+          onclick="return confirm('¿Finalizar esta carga?')">
+          🏁 Finalizar Carga
+        </button>
+      {% endif %}
+    </form>
+    {% endif %}
+
+    {% if carga.hora_inicio_carga %}
+    <span style="color:#64748b; font-size:0.85rem;">
+      Inicio carga: {{ carga.hora_inicio_carga.strftime('%H:%M:%S') }}
+    </span>
+    {% endif %}
+    {% if carga.hora_fin_carga %}
+    <span style="color:#64748b; font-size:0.85rem;">
+      Fin carga: {{ carga.hora_fin_carga.strftime('%H:%M:%S') }}
+    </span>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Agregar cliente -->
+{% if carga.estado.value in ['en_piso', 'controlado'] %}
+<div class="card">
+  <h2>+ Agregar Cliente</h2>
+  <form method="POST" action="/carga/{{ carga.id }}/cliente/nuevo">
+    <div class="form-row">
+      <div class="form-group">
+        <label>Nombre del cliente</label>
+        <input type="text" name="nombre" placeholder="Ej: Supermercado Norte" required>
+      </div>
+      <button type="submit" class="btn btn-success">Agregar</button>
+    </div>
+  </form>
+</div>
+{% endif %}
+
+<!-- Clientes y pallets -->
+{% for cliente in carga.lista_clientes %}
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
+    <h2>👤 {{ cliente.nombre }}</h2>
+    <div style="display:flex; gap:16px; font-size:0.85rem; color:#94a3b8;">
+      <span>Pallets: <strong style="color:#60a5fa;">{{ cliente.pallets_cargados }}/{{ cliente.total_pallets }}</strong></span>
+      <span>Cajas: <strong style="color:#60a5fa;">{{ cliente.total_cajas }}</strong></span>
+    </div>
+  </div>
+
+  <!-- Agregar pallets -->
+  {% if carga.estado.value in ['en_piso', 'controlado'] %}
+  <div style="background:#0f172a; border-radius:8px; padding:14px; margin-bottom:14px;">
+
+    <!-- Fila 1: bulk -->
+    <form method="POST" action="/carga/{{ carga.id }}/cliente/{{ cliente.id }}/pallet/bulk"
+          style="margin-bottom:10px;">
+      <div style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap;">
+        <div class="form-group" style="max-width:110px;">
+          <label>Cant. pallets</label>
+          <input type="number" name="cantidad_pallets" min="1" placeholder="Ej: 28" required>
+        </div>
+        <span style="padding-bottom:9px; color:#475569; font-size:1rem;">×</span>
+        <div class="form-group" style="max-width:110px;">
+          <label>Cajas / pallet</label>
+          <input type="number" name="cajas_por_pallet" min="1" placeholder="Ej: 40"
+                 class="bulk-cajas-input" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm"
+                style="white-space:nowrap;">+ Agregar pallets</button>
+        <!-- Quick-add cajas -->
+        <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center; padding-bottom:2px;">
+          <span style="font-size:0.72rem; color:#64748b;">Cajas:</span>
+          {% for qty in [25, 30, 40, 50] %}
+          <button type="button" class="btn btn-sm bulk-quick"
+                  style="background:#1e3a5f; color:#93c5fd; border:1px solid #3b82f6; padding:4px 10px;"
+                  data-qty="{{ qty }}"
+                  aria-label="{{ qty }} cajas por pallet">{{ qty }}</button>
+          {% endfor %}
+        </div>
+      </div>
+    </form>
+
+    <!-- Fila 2: pallet individual -->
+    <form method="POST" action="/carga/{{ carga.id }}/cliente/{{ cliente.id }}/pallet/nuevo"
+          class="pallet-form">
+      <div style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap;">
+        <div class="form-group" style="max-width:140px;">
+          <label for="cajas-ind-{{ cliente.id }}" style="color:#94a3b8;">Pallet individual (cajas)</label>
+          <input type="number" name="cantidad_cajas" id="cajas-ind-{{ cliente.id }}"
+                 min="1" placeholder="Ej: 20" class="pallet-input" required>
+        </div>
+        <button type="submit" class="btn btn-gray btn-sm">+ 1 Pallet</button>
+        <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center; padding-bottom:2px;">
+          {% for qty in [25, 30, 40, 50] %}
+          <button type="button" class="btn btn-sm quick-add"
+                  style="background:#1e3a5f; color:#93c5fd; border:1px solid #3b82f6; padding:4px 10px;"
+                  data-qty="{{ qty }}"
+                  aria-label="Agregar pallet de {{ qty }} cajas">{{ qty }}</button>
+          {% endfor %}
+        </div>
+      </div>
+    </form>
+
+  </div>
+  {% endif %}
+
+  <!-- Lista pallets -->
+  {% if cliente.pallets %}
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Cajas</th>
+        <th>Estado</th>
+        <th>Hora carga</th>
+        {% if carga.estado.value == 'en_carga' %}<th>Check</th>{% endif %}
+        {% if carga.estado.value in ['en_piso', 'controlado'] %}<th scope="col"><span class="sr-only">Acciones</span></th>{% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for pallet in cliente.pallets %}
+      <tr id="row-{{ pallet.id }}">
+        <td style="color:#475569;">{{ loop.index }}</td>
+
+        <!-- Cajas: modo normal o edición -->
+        <td>
+          <span class="cajas-display-{{ pallet.id }}">{{ pallet.cantidad_cajas }}</span>
+          {% if carga.estado.value in ['en_piso', 'controlado'] %}
+          <form class="cajas-edit-{{ pallet.id }}"
+                method="POST"
+                action="/carga/{{ carga.id }}/pallet/{{ pallet.id }}/editar"
+                style="display:none; margin:0;">
+            <div style="display:flex; gap:4px; align-items:center;">
+              <input type="number" name="cantidad_cajas"
+                     value="{{ pallet.cantidad_cajas }}" min="1"
+                     style="width:70px; padding:4px 6px; font-size:0.85rem;
+                            background:#0f172a; border:1px solid #3b82f6;
+                            border-radius:4px; color:#e2e8f0;">
+              <button type="submit" class="btn btn-success btn-sm">✓</button>
+              <button type="button" class="btn btn-gray btn-sm cancel-edit"
+                      data-id="{{ pallet.id }}">✕</button>
+            </div>
+          </form>
+          {% endif %}
+        </td>
+
+        <td>
+          {% if pallet.estado.value == 'cargado' %}
+            <span class="badge badge-controlado">✓ cargado</span>
+          {% else %}
+            <span class="badge badge-piso">en piso</span>
+          {% endif %}
+        </td>
+        <td style="color:#64748b; font-size:0.82rem;">
+          {{ pallet.hora_carga.strftime('%H:%M:%S') if pallet.hora_carga else '—' }}
+        </td>
+
+        {% if carga.estado.value == 'en_carga' %}
+        <td>
+          {% if pallet.estado.value == 'en_piso' %}
+          <button class="btn btn-success btn-sm pallet-btn"
+                  data-carga="{{ carga.id }}"
+                  data-pallet="{{ pallet.id }}"
+                  data-row="row-{{ pallet.id }}">
+            ✓ Cargar
+          </button>
+          {% else %}
+          <span style="color:#22c55e;">✓</span>
+          {% endif %}
+        </td>
+        {% endif %}
+
+        <!-- Acciones editar / borrar -->
+        {% if carga.estado.value in ['en_piso', 'controlado'] %}
+        <td>
+          <div style="display:flex; gap:4px;">
+            <button type="button" class="btn btn-gray btn-sm edit-pallet"
+                    data-id="{{ pallet.id }}"
+                    aria-label="Editar cantidad del pallet {{ loop.index }}">✏️</button>
+            <form method="POST"
+                  action="/carga/{{ carga.id }}/pallet/{{ pallet.id }}/eliminar"
+                  style="margin:0;"
+                  onsubmit="return confirm('¿Eliminar este pallet?')">
+              <button type="submit" class="btn btn-danger btn-sm"
+                      aria-label="Eliminar pallet {{ loop.index }}">🗑</button>
+            </form>
+          </div>
+        </td>
+        {% endif %}
+
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p style="color:#475569; font-size:0.85rem;">Sin pallets cargados aún.</p>
+  {% endif %}
+</div>
+{% endfor %}
+
+{% if not carga.lista_clientes %}
+<div class="card" style="text-align:center; color:#475569;">
+  Sin clientes aún. Agregá uno arriba.
+</div>
+{% endif %}
+
+<!-- ── CALCULADORA FLOTANTE ── -->
+<button id="calc-toggle"
+        title="Calculadora"
+        style="
+          position:fixed; bottom:28px; right:28px;
+          width:54px; height:54px; border-radius:50%;
+          background:#3b82f6; color:#fff; font-size:1.4rem;
+          border:none; cursor:pointer; box-shadow:0 4px 20px rgba(59,130,246,.5);
+          display:flex; align-items:center; justify-content:center;
+          transition:transform .15s, background .15s; z-index:1000;">
+  🧮
+</button>
+
+<div id="calc-panel"
+     role="dialog"
+     aria-label="Calculadora"
+     aria-modal="true"
+     style="
+       display:none;
+       position:fixed; bottom:92px; right:28px;
+       width:260px;
+       background:#1e293b; border:1px solid #334155; border-radius:14px;
+       box-shadow:0 8px 32px rgba(0,0,0,.6);
+       z-index:1000; overflow:hidden;">
+
+  <!-- Header -->
+  <div style="background:#0f172a; padding:10px 14px; display:flex;
+              justify-content:space-between; align-items:center;">
+    <span style="font-size:0.8rem; color:#64748b; font-weight:600;">CALCULADORA</span>
+    <button id="calc-close"
+            style="background:none; border:none; color:#64748b; font-size:1.1rem;
+                   cursor:pointer; line-height:1; padding:2px 6px; border-radius:4px;">✕</button>
+  </div>
+
+  <!-- Display -->
+  <div id="calc-display"
+       style="
+         font-size:1.8rem; text-align:right;
+         padding:14px 16px 8px;
+         color:#e2e8f0; font-family:monospace;
+         min-height:60px; word-break:break-all;
+         background:#0f172a; border-bottom:1px solid #334155;">
+    0
+  </div>
+  <div id="calc-expr"
+       style="font-size:0.75rem; text-align:right; padding:4px 16px 8px;
+              color:#475569; font-family:monospace; background:#0f172a;">
+    &nbsp;
+  </div>
+
+  <!-- Botones -->
+  <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:1px;
+              background:#334155; padding:1px;">
+    {% set calc_keys = [
+      ('C','fn','#ef4444'),('±','fn','#475569'),('%','fn','#475569'),('÷','op','#f59e0b'),
+      ('7','num','#1e293b'),('8','num','#1e293b'),('9','num','#1e293b'),('×','op','#f59e0b'),
+      ('4','num','#1e293b'),('5','num','#1e293b'),('6','num','#1e293b'),('−','op','#f59e0b'),
+      ('1','num','#1e293b'),('2','num','#1e293b'),('3','num','#1e293b'),('+','op','#f59e0b'),
+      ('0','zero','#1e293b'),('.','num','#1e293b'),('=','eq','#3b82f6'),
+    ] %}
+    {% for (lbl, kind, bg) in calc_keys %}
+    <button class="calc-key"
+            data-key="{{ lbl }}"
+            style="
+              background:{{ bg }}; color:{% if bg == '#f59e0b' %}#000{% else %}#e2e8f0{% endif %};
+              border:none; padding:16px 0; font-size:1rem; cursor:pointer;
+              {% if kind == 'zero' %}grid-column:span 2;{% endif %}
+              {% if kind == 'eq' %}grid-column:span 1;{% endif %}
+              transition:filter .1s;"
+            onmouseover="this.style.filter='brightness(1.3)'"
+            onmouseout="this.style.filter='brightness(1)'">
+      {{ lbl }}
+    </button>
+    {% endfor %}
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ── Check pallet ──────────────────────────────────────────
+document.querySelectorAll('.pallet-btn').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    const cargaId  = btn.dataset.carga;
+    const palletId = btn.dataset.pallet;
+    const rowId    = btn.dataset.row;
+
+    btn.disabled = true;
+    btn.textContent = '...';
+
+    const res = await fetch(`/carga/${cargaId}/pallet/${palletId}/check`, { method: 'POST' });
+    const data = await res.json();
+
+    if (data.ok) {
+      const row = document.getElementById(rowId);
+      const now = new Date().toLocaleTimeString('es-AR');
+      row.cells[2].innerHTML = '<span class="badge badge-controlado">✓ cargado</span>';
+      row.cells[3].textContent = now;
+      row.cells[4].innerHTML = '<span style="color:#22c55e;">✓</span>';
+      location.reload();
+    } else {
+      alert(data.mensaje);
+      btn.disabled = false;
+      btn.textContent = '✓ Cargar';
+    }
+  });
+});
+
+// ── Editar cantidad pallet ────────────────────────────────
+document.querySelectorAll('.edit-pallet').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const id = btn.dataset.id;
+    document.querySelector(`.cajas-display-${id}`).style.display = 'none';
+    document.querySelector(`.cajas-edit-${id}`).style.display = 'block';
+    document.querySelector(`.cajas-edit-${id} input`).focus();
+  });
+});
+
+document.querySelectorAll('.cancel-edit').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const id = btn.dataset.id;
+    document.querySelector(`.cajas-display-${id}`).style.display = '';
+    document.querySelector(`.cajas-edit-${id}`).style.display = 'none';
+  });
+});
+
+// ── Quick-add (individual) ────────────────────────────────
+document.querySelectorAll('.quick-add').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const form = btn.closest('.pallet-form');
+    form.querySelector('.pallet-input').value = btn.dataset.qty;
+    form.submit();
+  });
+});
+
+// ── Quick-add (bulk cajas) ────────────────────────────────
+document.querySelectorAll('.bulk-quick').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const input = btn.closest('form').querySelector('.bulk-cajas-input');
+    input.value = btn.dataset.qty;
+    input.focus();
+  });
+});
+
+// ── Calculadora ───────────────────────────────────────────
+const toggle   = document.getElementById('calc-toggle');
+const panel    = document.getElementById('calc-panel');
+const closeBtn = document.getElementById('calc-close');
+const display  = document.getElementById('calc-display');
+const expr     = document.getElementById('calc-expr');
+
+let current  = '0';
+let history  = '';
+let operator = null;
+let waitNext = false;
+
+function updateDisplay(val) {
+  display.textContent = val.length > 10 ? parseFloat(val).toPrecision(8) : val;
+}
+
+function openCalc() {
+  panel.style.display = 'block';
+  toggle.style.transform = 'scale(0.9)';
+  toggle.style.background = '#1d4ed8';
+  toggle.setAttribute('aria-expanded', 'true');
+  closeBtn.focus();
+}
+
+function closeCalc() {
+  panel.style.display = 'none';
+  toggle.style.transform = 'scale(1)';
+  toggle.style.background = '#3b82f6';
+  toggle.setAttribute('aria-expanded', 'false');
+  toggle.focus();
+}
+
+toggle.setAttribute('aria-expanded', 'false');
+toggle.setAttribute('aria-controls', 'calc-panel');
+
+toggle.addEventListener('click', () => {
+  panel.style.display === 'block' ? closeCalc() : openCalc();
+});
+
+// Focus trap dentro del panel
+panel.addEventListener('keydown', e => {
+  if (e.key !== 'Tab') return;
+  const focusable = [...panel.querySelectorAll('button')];
+  const first = focusable[0], last = focusable[focusable.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
+
+closeBtn.addEventListener('click', closeCalc);
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && panel.style.display === 'block') closeCalc();
+});
+
+document.querySelectorAll('.calc-key').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const k = btn.dataset.key;
+
+    if (k === 'C') {
+      current = '0'; history = ''; operator = null; waitNext = false;
+      expr.innerHTML = '&nbsp;';
+      updateDisplay('0');
+      return;
+    }
+
+    if (k === '±') {
+      current = String(parseFloat(current) * -1);
+      updateDisplay(current);
+      return;
+    }
+
+    if (k === '%') {
+      current = String(parseFloat(current) / 100);
+      updateDisplay(current);
+      return;
+    }
+
+    if (['÷','×','−','+'].includes(k)) {
+      if (operator && !waitNext) calculate();
+      operator = k;
+      history  = current;
+      waitNext = true;
+      expr.textContent = `${history} ${k}`;
+      return;
+    }
+
+    if (k === '=') {
+      if (!operator) return;
+      calculate();
+      operator = null;
+      expr.innerHTML = '&nbsp;';
+      return;
+    }
+
+    if (k === '.') {
+      if (waitNext) { current = '0.'; waitNext = false; }
+      else if (!current.includes('.')) current += '.';
+      updateDisplay(current);
+      return;
+    }
+
+    // Número
+    if (waitNext) { current = k; waitNext = false; }
+    else current = current === '0' ? k : current + k;
+    updateDisplay(current);
+  });
+});
+
+function calculate() {
+  const a = parseFloat(history);
+  const b = parseFloat(current);
+  let r;
+  if (operator === '+')  r = a + b;
+  if (operator === '−')  r = a - b;
+  if (operator === '×')  r = a * b;
+  if (operator === '÷')  r = b !== 0 ? a / b : 'Error';
+  current  = String(r);
+  waitNext = true;
+  updateDisplay(current);
+}
+</script>
+{% endblock %}

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Control de Carga</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #1e293b;
+      border-bottom: 2px solid #3b82f6;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    header h1 { font-size: 1.2rem; color: #93c5fd; letter-spacing: 1px; }
+    header span { font-size: 0.85rem; color: #94a3b8; }
+
+    .container { max-width: 960px; margin: 0 auto; padding: 24px 16px; }
+
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .card h2 { font-size: 1rem; color: #94a3b8; text-transform: uppercase;
+                letter-spacing: 1px; margin-bottom: 16px; }
+
+    .btn {
+      display: inline-block;
+      padding: 8px 18px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: opacity .15s;
+    }
+    .btn:hover { opacity: .85; }
+    .btn-primary  { background: #3b82f6; color: #fff; }
+    .btn-success  { background: #22c55e; color: #fff; }
+    .btn-warning  { background: #f59e0b; color: #000; }
+    .btn-danger   { background: #ef4444; color: #fff; }
+    .btn-gray     { background: #475569; color: #e2e8f0; }
+    .btn-sm       { padding: 5px 12px; font-size: 0.8rem; min-height: 36px; }
+    .btn:focus-visible {
+      outline: 2px solid #93c5fd;
+      outline-offset: 2px;
+    }
+
+    input[type=text], input[type=email], input[type=number] {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      color: #e2e8f0;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      outline: 2px solid transparent;
+      outline-offset: 2px;
+      width: 100%;
+    }
+    input:focus {
+      border-color: #3b82f6;
+      outline: 2px solid #3b82f6;
+      outline-offset: 2px;
+    }
+
+    .form-row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+    .form-group { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 140px; }
+    .form-group label { font-size: 0.78rem; color: #94a3b8; }
+    .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px;
+               overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .badge-piso       { background: #1e3a5f; color: #60a5fa; }
+    .badge-controlado { background: #1a3a2a; color: #4ade80; }
+    .badge-en_carga   { background: #451a03; color: #fb923c; }
+    .badge-finalizado { background: #1e1b4b; color: #a78bfa; }
+
+    .flash-list { list-style: none; margin-bottom: 16px; }
+    .flash-item {
+      padding: 10px 16px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+      font-size: 0.9rem;
+    }
+    .flash-success { background: #14532d; color: #86efac; }
+    .flash-error   { background: #450a0a; color: #fca5a5; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th { text-align: left; color: #94a3b8; font-size: 0.78rem; padding: 8px 10px;
+         border-bottom: 1px solid #334155; }
+    td { padding: 10px 10px; border-bottom: 1px solid #1e293b; }
+    tr:hover td { background: #1e293b; }
+
+    .stat-row { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+    .stat {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 12px 20px;
+      flex: 1;
+      min-width: 120px;
+      text-align: center;
+    }
+    .stat .num { font-size: 1.8rem; font-weight: 700; color: #60a5fa; }
+    .stat .lbl { font-size: 0.75rem; color: #64748b; margin-top: 2px; }
+
+    .pallet-check { cursor: pointer; font-size: 1.2rem; }
+    .pallet-cargado { color: #22c55e; }
+    .pallet-piso    { color: #94a3b8; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🚛 Control de Carga</h1>
+    <span>Sistema de gestión de depósito</span>
+  </header>
+  <div class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <ul class="flash-list">
+          {% for cat, msg in messages %}
+            <li class="flash-item flash-{{ cat }}" role="alert">{{ msg }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </div>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

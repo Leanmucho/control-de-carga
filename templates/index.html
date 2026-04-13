@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block content %}
+
+{% if not turno or not turno.activo %}
+<!-- ── SIN TURNO ── -->
+<div class="card" style="text-align:center; padding:48px;">
+  <div style="font-size:3rem; margin-bottom:12px;">📦</div>
+  <h2 style="font-size:1.4rem; color:#e2e8f0; margin-bottom:8px;">No hay turno activo</h2>
+  <p style="color:#64748b; margin-bottom:24px;">Iniciá un turno para comenzar a registrar cargas.</p>
+  <form method="POST" action="/turno/iniciar">
+    <button type="submit" class="btn btn-primary" style="font-size:1rem; padding:12px 32px;">
+      ▶ Iniciar Turno
+    </button>
+  </form>
+</div>
+
+{% else %}
+<!-- ── TURNO ACTIVO ── -->
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+    <div>
+      <h2 style="margin-bottom:4px;">Turno Activo</h2>
+      <span style="color:#64748b; font-size:0.85rem;">Inicio: {{ turno.fecha_inicio.strftime('%d/%m/%Y %H:%M') }}</span>
+    </div>
+    <form method="POST" action="/turno/finalizar" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <input type="email" name="email" placeholder="Email para resumen" style="width:220px;">
+      <button type="submit" class="btn btn-danger"
+        onclick="return confirm('¿Finalizar turno y enviar resumen?')">
+        ⏹ Finalizar Turno
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- Stats del turno -->
+<div class="stat-row">
+  <div class="stat">
+    <div class="num">{{ turno.cargas | length }}</div>
+    <div class="lbl">Cargas</div>
+  </div>
+  <div class="stat">
+    <div class="num">{{ turno.cargas | sum(attribute='total_pallets') }}</div>
+    <div class="lbl">Total Pallets</div>
+  </div>
+  <div class="stat">
+    <div class="num">{{ turno.cargas | sum(attribute='total_cajas') }}</div>
+    <div class="lbl">Total Cajas</div>
+  </div>
+</div>
+
+<!-- Nueva carga -->
+<div class="card">
+  <h2>+ Nueva Carga</h2>
+  <form method="POST" action="/carga/nueva">
+    <div class="form-row">
+      <div class="form-group">
+        <label>Chofer</label>
+        <input type="text" name="chofer" placeholder="Nombre del chofer" required>
+      </div>
+      <div class="form-group">
+        <label>Transporte / Patente</label>
+        <input type="text" name="transporte" placeholder="Ej: ABC-123" required>
+      </div>
+      <button type="submit" class="btn btn-success">Crear</button>
+    </div>
+  </form>
+</div>
+
+<!-- Lista de cargas -->
+{% if turno.cargas %}
+<div class="card">
+  <h2>Cargas del Turno</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Chofer</th>
+        <th>Transporte</th>
+        <th>Estado</th>
+        <th>Pallets</th>
+        <th>Cajas</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for c in turno.cargas %}
+      <tr>
+        <td>{{ c.chofer }}</td>
+        <td>{{ c.transporte }}</td>
+        <td>
+          <span class="badge badge-{{ c.estado.value }}">{{ c.estado.value.replace('_', ' ') }}</span>
+        </td>
+        <td>{{ c.pallets_cargados }}/{{ c.total_pallets }}</td>
+        <td>{{ c.total_cajas }}</td>
+        <td>
+          <a href="/carga/{{ c.id }}" class="btn btn-primary btn-sm">Ver →</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{% endif %}
+{% endblock %}
