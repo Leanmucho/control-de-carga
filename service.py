@@ -88,7 +88,6 @@ class ControlCargaService:
                         continue
                 r = carga.resumen()
                 r["controlador"] = turno.controlador
-                r["clarkista"]   = turno.clarkista
                 r["turno_id"]    = turno.id
                 r["clientes_nombres"] = ", ".join(c.nombre for c in carga.lista_clientes)
                 resultados.append(r)
